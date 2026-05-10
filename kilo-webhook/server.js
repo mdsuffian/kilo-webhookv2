@@ -619,8 +619,13 @@ app.get('/api/session/:id/messages', async (req, res) => {
   if (!engine || !engine.isReady) return res.status(503).json({ error: 'Engine not ready' });
   try {
     const messages = await engine.getSessionMessages(req.params.id);
+    console.log(`[api] GET /session/${req.params.id}/messages → ${messages.length} msgs`);
+    if (messages.length > 0) {
+      console.log(`[api] first msg: id=${messages[0].id} role=${messages[0].role} parts=${messages[0].parts?.length ?? 'N/A'}`);
+    }
     res.json({ messages });
   } catch (e) {
+    console.error(`[api] GET /session/${req.params.id}/messages error:`, e.message);
     res.status(500).json({ error: e.message });
   }
 });

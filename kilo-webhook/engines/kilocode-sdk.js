@@ -298,7 +298,44 @@ class KiloCodeSDKEngine extends BaseEngine {
 
   async getSessionMessages(id) {
     const r = await this._kiloClient.session.messages({ path: { id } });
-    return r.data || [];
+    console.log(`[engine:getSessionMessages] id=${id} r.error=${!!r.error} r.data type=${typeof r.data} isArray=${Array.isArray(r.data)} len=${r.data?.length ?? 'N/A'}`);
+    if (r.error) console.error(`[engine:getSessionMessages] error:`, JSON.stringify(r.error).substring(0, 500));
+
+    // Try to extract messages from the response
+    let messages = r.data;
+
+    // Handle various response wrappers
+    if (!Array.isArray(messages) && messages?.messages) messages = messages.messages;
+    if (!Array.isArray(messages) && messages?.items) messages = messages.items;
+    if (!Array.isArray(messages) && messages?.data) messages = messages.data;
+
+    if (Array.isArray(messages) && messages.length > 0) {
+      console.log(`[engine:getSessionMessages] found ${messages.length} messages directly`);
+      return messages;
+    }
+
+    // Fallback: try getting the full session object which may embed messages
+    console.log(`[engine:getSessionMessages] primary returned empty/non-array, trying session get fallback`);
+    try {
+      const sess = await this.getSession(id);
+      if (sess) {
+        const embedded = sess.messages || sess.history || null;
+        if (Array.isArray(embedded) && embedded.length > 0) {
+          console.log(`[engine:getSessionMessages] found ${embedded.length} messages in session object`);
+          return embedded;
+        }
+        // Some SDKs embed messages in data field
+        if (sess.data?.messages && Array.isArray(sess.data.messages)) {
+          console.log(`[engine:getSessionMessages] found ${sess.data.messages.length} messages in session.data`);
+          return sess.data.messages;
+        }
+      }
+    } catch (e) {
+      console.warn(`[engine:getSessionMessages] session fallback failed:`, e.message);
+    }
+
+    console.log(`[engine:getSessionMessages] returning empty array`);
+    return [];
   }
 
   async getSessionMessage(sessionId, messageId) {

@@ -40,6 +40,19 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:14px}
 
+/* ═══ GLOBAL LOADING BAR ═══════════════════════════════════════════════════ */
+#loadingBar{
+  position:fixed;top:0;left:0;z-index:9999;
+  width:0;height:2.5px;
+  background:linear-gradient(90deg,var(--accent),#7c3aed,var(--blue));
+  box-shadow:0 0 8px rgba(200,80,249,.5);
+  transition:width .25s ease-out;
+  pointer-events:none;
+}
+#loadingBar.running{width:15%}
+#loadingBar.done{width:100%;opacity:0;transition:width .35s ease-out,opacity .4s ease-out .2s}
+#loadingBar.hidden{width:0;opacity:0;transition:none}
+
 /* ═══ LAYOUT ════════════════════════════════════════════════════════════════ */
 .app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
 .main{display:flex;flex:1;min-height:0;overflow:hidden}
@@ -118,7 +131,79 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 .session-item-meta{font-size:.65rem;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .session-item-actions{display:none;gap:2px}
 .session-item:hover .session-item-actions{display:flex}
+.session-item:focus-within .session-item-actions{display:flex}
 .session-item .icon-btn{width:18px;height:18px;font-size:.7rem}
+
+/* Session status dot */
+.session-status-dot{
+  width:7px;height:7px;border-radius:50%;flex-shrink:0;
+  display:inline-block;margin-right:3px;vertical-align:middle;
+}
+.session-status-dot.running{background:var(--yellow);box-shadow:0 0 4px var(--yellow);animation:pulse 1s infinite}
+.session-status-dot.idle{background:var(--green);box-shadow:0 0 3px var(--green)}
+.session-status-dot.archived{background:var(--muted)}
+.session-status-dot.error{background:var(--red)}
+
+/* Session message count badge */
+.session-msg-badge{
+  font-size:.6rem;font-weight:700;color:var(--muted);
+  background:var(--surface3);border-radius:3px;
+  padding:0 5px;white-space:nowrap;flex-shrink:0;
+  display:inline-flex;align-items:center;gap:2px;
+}
+.session-msg-badge.has-msgs{color:var(--text2)}
+
+/* Refresh & new-session buttons in sidebar header */
+.sidebar-btn-group{display:flex;gap:3px}
+.sidebar-btn{
+  padding:4px 10px;border-radius:5px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text2);cursor:pointer;
+  font-size:.65rem;font-weight:600;font-family:var(--font-sans);
+  transition:all .15s;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;
+}
+.sidebar-btn:hover{background:var(--surface3);border-color:var(--border2);color:var(--text)}
+.sidebar-btn:active{transform:scale(.97)}
+.sidebar-btn.loading{opacity:.6;pointer-events:none;cursor:wait}
+.sidebar-btn.loading::after{content:'';display:inline-block;width:8px;height:8px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .6s linear infinite;margin-left:2px}
+.sidebar-btn.primary{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+.sidebar-btn.primary:hover{background:var(--accent);color:#fff}
+.sidebar-btn:disabled{opacity:.4;pointer-events:none;cursor:not-allowed}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Session detail panel (expandable under the list) */
+.session-detail-panel{
+  border-top:1px solid var(--border);background:var(--surface2);
+  padding:10px 12px;display:none;flex-shrink:0;
+  max-height:45%;overflow-y:auto;font-size:.7rem;
+}
+.session-detail-panel.open{display:block}
+.session-detail-grid{
+  display:grid;grid-template-columns:80px 1fr;gap:4px 8px;
+  font-size:.68rem;line-height:1.6;
+}
+.session-detail-grid .slbl{color:var(--muted);font-weight:600;font-size:.62rem;text-transform:uppercase;letter-spacing:.04em}
+.session-detail-grid .sval{color:var(--text);word-break:break-all}
+.session-detail-actions{
+  display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);
+}
+.session-detail-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.session-detail-title{font-size:.78rem;font-weight:700;color:var(--text)}
+
+/* Session list loading indicator */
+.session-loading{
+  display:flex;align-items:center;justify-content:center;
+  gap:6px;padding:16px;color:var(--muted);font-size:.7rem;
+}
+.session-loading .spinner{
+  width:12px;height:12px;border:2px solid var(--border2);
+  border-right-color:var(--accent);border-radius:50%;
+  animation:spin .7s linear infinite;
+}
+
+/* Focus outline for session items */
+.session-item:focus-visible{
+  outline:1.5px solid var(--accent);outline-offset:-1px;
+}
 
 /* ═══ CHAT AREA ══════════════════════════════════════════════════════════════ */
 .chat-wrap{display:flex;flex-direction:column;flex:1;min-width:0;overflow:hidden}
@@ -1001,6 +1086,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 </style>
 </head>
 <body>
+<div id="loadingBar" class="hidden"></div>
 <div class="app">
 
   <!-- ── Topbar ── -->
@@ -1030,10 +1116,23 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
     <div class="sidebar" id="sidebar">
       <div class="sidebar-header">
         <h2>Sessions</h2>
-        <button class="icon-btn" id="btnNewSession" title="New session">+</button>
+        <div class="sidebar-btn-group">
+          <button class="icon-btn" id="btnRefreshSessions" title="Refresh session list" onclick="refreshSessions()">↻</button>
+          <button class="sidebar-btn primary" id="btnNewSession" title="Create a new session">+ New</button>
+        </div>
       </div>
+      <div id="sessionMonitorSummary" style="display:none;padding:4px 12px;font-size:.62rem;color:var(--muted);gap:10px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap"></div>
       <div class="session-list" id="sessionList">
         <div style="padding:20px;text-align:center;color:var(--muted);font-size:.75rem">Loading…</div>
+      </div>
+      <!-- Session Detail Panel (expanded when clicking "info" on a session) -->
+      <div class="session-detail-panel" id="sessionDetailPanel">
+        <div class="session-detail-header">
+          <span class="session-detail-title" id="sessionDetailTitle"></span>
+          <button class="icon-btn" onclick="hideSessionDetail()" title="Close">✕</button>
+        </div>
+        <div class="session-detail-grid" id="sessionDetailBody"></div>
+        <div class="session-detail-actions" id="sessionDetailActions"></div>
       </div>
     </div>
 
@@ -1645,6 +1744,88 @@ const toolBlocks = new Map(); // partId → {headerEl, bodyEl, statusEl, timeEl}
 const todoItems = new Map(); // sessionId → todoEl
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   GLOBAL LOADING BAR
+   ── Non-blocking NProgress-style loading bar.
+   Call loadingBar.start() before an async operation and loadingBar.done()
+   when finished. The bar auto-trickles and never blocks interaction.
+════════════════════════════════════════════════════════════════════════════ */
+const loadingBar = (() => {
+  const el = document.getElementById('loadingBar');
+  // Gracefully degrade if the loading bar element isn't in the DOM
+  const _hasEl = !!el;
+  let _running = false;
+  let _timer = null;
+  let _width = 0;
+  let _activeCount = 0;  // ref-count so nested calls work
+
+  function _show() { if (_hasEl) el.classList.remove('hidden', 'done'); }
+  function _animate() {
+    if (!_running || !_hasEl) return;
+    // Trickle: increase by a random small amount, slowing as it progresses
+    const remaining = 100 - _width;
+    if (remaining <= 5) { _width += 0.3; }
+    else if (_width < 30) { _width += (Math.random() * 8) + 3; }
+    else if (_width < 65) { _width += (Math.random() * 4) + 1; }
+    else if (_width < 85) { _width += (Math.random() * 1.5) + 0.3; }
+    else { _width += Math.random() * 0.4; }
+
+    if (_width > 92) _width = 92;  // cap at 92 until done()
+    el.style.width = _width + '%';
+    _timer = setTimeout(_animate, 200 + Math.random() * 300);
+  }
+
+  function start() {
+    _activeCount++;
+    if (_running || !_hasEl) return;  // already running, or no element — just bump ref count
+    _running = true;
+    _width = 0;
+    _show();
+    el.style.width = '0%';
+    // Give a tiny initial bump so the bar is visible
+    requestAnimationFrame(() => {
+      if (!_running || !_hasEl) return; // may have been cancelled by done()
+      _width = 2 + Math.random() * 8;
+      el.style.width = _width + '%';
+      _timer = setTimeout(_animate, 250);
+    });
+  }
+
+  function done() {
+    _activeCount = Math.max(0, _activeCount - 1);
+    if (_activeCount > 0) return;  // still have pending operations
+    _running = false;
+    if (_timer) { clearTimeout(_timer); _timer = null; }
+    if (!_hasEl) return;
+    // Snap to 100% and fade out
+    el.style.width = '100%';
+    el.classList.add('done');
+    // Reset after animation completes
+    setTimeout(() => {
+      if (!_running && _activeCount <= 0) {
+        el.classList.add('hidden');
+        el.classList.remove('done');
+        el.style.width = '0%';
+        _width = 0;
+      }
+    }, 600);
+  }
+
+  /** Force-reset the bar immediately (for error recovery) */
+  function reset() {
+    _running = false;
+    _activeCount = 0;
+    if (_timer) { clearTimeout(_timer); _timer = null; }
+    if (!_hasEl) return;
+    el.classList.add('hidden');
+    el.classList.remove('done');
+    el.style.width = '0%';
+    _width = 0;
+  }
+
+  return { start, done, reset };
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════════
    INIT
 ════════════════════════════════════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded', async () => {
@@ -1672,12 +1853,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  // Set up event delegation for session list (clicks + keyboard)
+  const sessionList = document.getElementById('sessionList');
+  sessionList.addEventListener('click', handleSessionListClick);
+  sessionList.addEventListener('keydown', handleSessionListKeydown);
+
   // Load config and sessions
   await loadConfig();
   await loadSessions();
   _initVoiceAssistant();
   _initTTS();
   _restoreTTSAutoState();
+
+  // Start session monitor polling (every 6s — more frequent than health)
+  updateSessionMonitor();
+  setInterval(updateSessionMonitor, 6000);
 
   // Start polling health every 8s
   setInterval(pollHealth, 8000);
@@ -1716,7 +1906,7 @@ async function loadConfig() {
 
 async function pollHealth() {
   try {
-    const data = await api('/api/health');
+    const data = await api('/api/health', 'GET', null, { noLoadingBar: true });
     const ready = data.sdkReady;
     updateStatusDot(ready ? 'ok' : 'error', ready ? 'Connected' : (data.initError || 'Not ready'));
     document.getElementById('sendBtn').disabled = !ready || isStreaming;
@@ -1823,61 +2013,379 @@ async function loadSessions() {
 function renderSessionList() {
   const list = document.getElementById('sessionList');
   if (!sessions.length) {
-    list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:.75rem">No sessions yet.<br>Click + to create one.</div>';
+    list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:.75rem">No sessions yet.<br>Click <b>+ New</b> to create one.</div>';
     return;
   }
+
   list.innerHTML = '';
   sessions.forEach(s => {
-    const div = document.createElement('div');
-    div.className = 'session-item' + (s.id === currentSessionId ? ' active' : '');
-    div.dataset.id = s.id;
+    const isActive = s.id === currentSessionId;
+    const statusCls = s.status || 'idle';
     const title = s.title || s.slug || 'Untitled';
     const created = s.time?.created ? new Date(s.time.created).toLocaleDateString() : '';
+    const msgCount = typeof s.messageCount === 'number' ? s.messageCount : (s.messages?.length ?? null);
+    const modelShort = s.model && s.model !== '—' ? (s.model.includes('/') ? s.model.split('/').pop() : s.model) : '';
+
+    const div = document.createElement('div');
+    div.className = 'session-item' + (isActive ? ' active' : '');
+    div.dataset.id = s.id;
+    div.tabIndex = 0; // Make focusable for keyboard nav
+    div.setAttribute('role', 'button');
+    div.setAttribute('aria-label', `Open session: ${title}`);
+
     div.innerHTML = `
-      <span class="session-item-icon">💬</span>
+      <span class="session-item-icon" style="position:relative">
+        <span class="session-status-dot ${statusCls}" title="${statusCls}"></span>
+      </span>
       <div class="session-item-content">
-        <div class="session-item-title">${esc(title)}</div>
-        <div class="session-item-meta">${esc(created)}</div>
+        <div class="session-item-title">
+          ${esc(title)}
+          ${modelShort ? `<span style="font-size:.6rem;color:var(--muted);font-weight:400;margin-left:4px">${esc(modelShort)}</span>` : ''}
+        </div>
+        <div class="session-item-meta">
+          ${esc(created)}
+          ${msgCount != null ? ` · ${msgCount} msg${msgCount !== 1 ? 's' : ''}` : ''}
+        </div>
       </div>
       <div class="session-item-actions">
-        <button class="icon-btn" title="Delete" onclick="deleteSession('${s.id}',event)">✕</button>
+        <button class="icon-btn" data-action="info" title="Session details" style="font-size:.65rem">ℹ</button>
+        <button class="icon-btn" data-action="delete" title="Delete session" style="font-size:.7rem">✕</button>
       </div>`;
-    div.addEventListener('click', () => openSession(s.id));
     list.appendChild(div);
   });
+
+  // Use event delegation on the session list for better performance and robustness
+  // The handler is attached once in DOMContentLoaded
+}
+
+/** Handle clicks on session list items via event delegation */
+function handleSessionListClick(e) {
+  // Find the closest session-item
+  const item = e.target.closest('.session-item');
+  if (!item) return;
+
+  const id = item.dataset.id;
+  if (!id) return;
+
+  // Check if a button was clicked
+  const actionBtn = e.target.closest('[data-action]');
+  if (actionBtn) {
+    const action = actionBtn.dataset.action;
+    e.stopPropagation();
+    if (action === 'delete') {
+      deleteSession(id, e);
+    } else if (action === 'info') {
+      showSessionDetail(id);
+    }
+    return;
+  }
+
+  // Otherwise open the session
+  openSession(id);
+}
+
+/** Handle keyboard events on session list for accessibility */
+function handleSessionListKeydown(e) {
+  if (e.key === 'Enter' || e.key === ' ') {
+    const item = e.target.closest('.session-item');
+    if (item && item.dataset.id) {
+      e.preventDefault();
+      openSession(item.dataset.id);
+    }
+  }
+  if (e.key === 'Delete') {
+    const item = e.target.closest('.session-item');
+    if (item && item.dataset.id) {
+      e.preventDefault();
+      deleteSession(item.dataset.id);
+    }
+  }
+}
+
+/** Refresh session list from server */
+async function refreshSessions() {
+  const btn = document.getElementById('btnRefreshSessions');
+  if (btn) {
+    btn.style.transform = 'rotate(180deg)';
+    btn.style.transition = 'transform .3s';
+  }
+  try {
+    await loadSessions();
+    await updateSessionMonitor();
+  } finally {
+    if (btn) {
+      setTimeout(() => {
+        btn.style.transform = '';
+      }, 200);
+    }
+  }
+}
+
+/** Update the session monitor summary line in sidebar */
+async function updateSessionMonitor() {
+  if (!config.sdkReady) return;
+  try {
+    const data = await api('/api/session/monitor', 'GET', null, { noLoadingBar: true });
+    const summary = data.summary || {};
+    const el = document.getElementById('sessionMonitorSummary');
+    if (!el) return;
+    const active = (summary.running || 0) + (summary.idle || 0);
+    el.innerHTML = [
+      `<span title="Active sessions">● ${active || 0} active</span>`,
+      summary.running > 0 ? `<span style="color:var(--yellow)" title="Running">⚡ ${summary.running} running</span>` : '',
+      summary.totalTokens > 0 ? `<span title="Total tokens">⬡ ${summary.totalTokens.toLocaleString()} tok</span>` : '',
+    ].filter(Boolean).join('');
+    el.style.display = 'flex';
+
+    // Also update sessions array with status/messageCount from monitor
+    const monSessions = data.sessions || [];
+    if (monSessions.length > 0 && sessions.length > 0) {
+      const monMap = new Map(monSessions.map(s => [s.id, s]));
+      let changed = false;
+      sessions.forEach(s => {
+        const mon = monMap.get(s.id);
+        if (mon) {
+          if (s.status !== mon.status) { s.status = mon.status; changed = true; }
+          if (s.messageCount !== mon.messageCount) { s.messageCount = mon.messageCount; changed = true; }
+          if (s.model !== mon.model) { s.model = mon.model; changed = true; }
+          if (s.agent !== mon.agent) { s.agent = mon.agent; changed = true; }
+          if (mon.title && s.title !== mon.title) { s.title = mon.title; changed = true; }
+          if (mon.slug && s.slug !== mon.slug) { s.slug = mon.slug; changed = true; }
+        }
+      });
+      if (changed) renderSessionList();
+    }
+  } catch (e) {
+    // Silently fail — monitor data is optional
+  }
+}
+
+/** Show the session detail panel in the sidebar */
+async function showSessionDetail(id) {
+  const sess = sessions.find(s => s.id === id);
+  if (!sess) return;
+
+  // Try to get full session info from API
+  let fullSess = sess;
+  try {
+    fullSess = await api(`/api/session/${id}`);
+  } catch {
+    // Use cached session data
+  }
+
+  const panel = document.getElementById('sessionDetailPanel');
+  const titleEl = document.getElementById('sessionDetailTitle');
+  const bodyEl = document.getElementById('sessionDetailBody');
+  const actionsEl = document.getElementById('sessionDetailActions');
+
+  titleEl.textContent = fullSess.title || fullSess.slug || 'Session';
+  panel.dataset.sessionId = id;
+
+  const created = fullSess.time?.created ? new Date(fullSess.time.created).toLocaleString() : '—';
+  const updated = fullSess.time?.updated ? new Date(fullSess.time.updated).toLocaleString() : '—';
+  const status = fullSess.status || 'idle';
+  const statusLabel = { running: 'Running ⚡', idle: 'Idle ●', archived: 'Archived', error: 'Error ✗' }[status] || status;
+  const msgCount = typeof fullSess.messageCount === 'number' ? fullSess.messageCount : (fullSess.messages?.length ?? '—');
+
+  bodyEl.innerHTML = [
+    `<span class="slbl">Status</span><span class="sval" style="color:${status==='running'?'var(--yellow)':status==='idle'?'var(--green)':'var(--muted)'}">${esc(statusLabel)}</span>`,
+    `<span class="slbl">ID</span><span class="sval" style="font-family:var(--font-mono);font-size:.62rem">${esc(fullSess.slug || id.substring(0, 12))}</span>`,
+    `<span class="slbl">Model</span><span class="sval">${esc(fullSess.model || '—')}</span>`,
+    `<span class="slbl">Agent</span><span class="sval">${esc(fullSess.agent || '—')}</span>`,
+    `<span class="slbl">Messages</span><span class="sval">${msgCount}</span>`,
+    fullSess.tokens ? `<span class="slbl">Tokens</span><span class="sval">${(fullSess.tokens.input||0)+(fullSess.tokens.output||0)} tok</span>` : '',
+    fullSess.cost ? `<span class="slbl">Cost</span><span class="sval">$${Number(fullSess.cost).toFixed(5)}</span>` : '',
+    fullSess.uptime ? `<span class="slbl">Uptime</span><span class="sval">${esc(fullSess.uptime)}</span>` : '',
+    `<span class="slbl">Created</span><span class="sval">${esc(created)}</span>`,
+    fullSess.time?.updated ? `<span class="slbl">Updated</span><span class="sval">${esc(updated)}</span>` : '',
+  ].filter(Boolean).join('');
+
+  // Build action buttons
+  actionsEl.innerHTML = [
+    `<button class="sidebar-btn" onclick="openSession('${esc(id)}');hideSessionDetail()">💬 Open Chat</button>`,
+    status === 'running' ? `<button class="sidebar-btn" style="color:var(--red);border-color:var(--red)" onclick="abortSessionFromDetail('${esc(id)}')">⏹ Abort</button>` : '',
+    `<button class="sidebar-btn" onclick="deleteSessionFromDetail('${esc(id)}')">🗑 Delete</button>`,
+  ].filter(Boolean).join('');
+
+  panel.classList.add('open');
+}
+
+function hideSessionDetail() {
+  document.getElementById('sessionDetailPanel').classList.remove('open');
+}
+
+async function abortSessionFromDetail(id) {
+  try {
+    await api(`/api/session/${id}/abort`, 'POST');
+    await refreshSessions();
+    showSessionDetail(id); // Refresh detail panel
+  } catch (e) {
+    alert('Abort failed: ' + e.message);
+  }
+}
+
+async function deleteSessionFromDetail(id) {
+  if (!confirm('Delete this session? This cannot be undone.')) return;
+  try {
+    await api(`/api/session/${id}`, 'DELETE');
+    sessions = sessions.filter(s => s.id !== id);
+    hideSessionDetail();
+    if (currentSessionId === id) {
+      currentSessionId = null;
+      document.getElementById('chatMessages').innerHTML = '';
+      safeDisplay('chatHeader', 'none');
+      safeDisplay('emptyState', '');
+    }
+    renderSessionList();
+  } catch (e) {
+    alert('Delete failed: ' + e.message);
+  }
 }
 
 async function openSession(id) {
+  console.log('[openSession] CALLED with id:', id);
+  if (!id) {
+    console.error('[openSession] no id, returning');
+    return;
+  }
+
   currentSessionId = id;
   renderSessionList(); // update active state
+  hideSessionDetail(); // close detail panel if open
 
   // Find session info
   const sess = sessions.find(s => s.id === id) || {};
-  document.getElementById('chatHeader').style.display = 'flex';
-  document.getElementById('emptyState').style.display = 'none';
-  document.getElementById('chatTitle').textContent = sess.title || sess.slug || 'Session';
-  document.getElementById('sbSession').textContent = 'Session: ' + (sess.slug || id.substring(0, 8));
 
-  // Clear messages area and re-render from server
+  // Guard against missing DOM elements
+  const chatHeader = document.getElementById('chatHeader');
+  const emptyState = document.getElementById('emptyState');
+  const chatTitle = document.getElementById('chatTitle');
+  const sbSession = document.getElementById('sbSession');
   const container = document.getElementById('chatMessages');
-  container.innerHTML = '';
+
+  console.log('[openSession] container found:', !!container);
+
+  if (!container) {
+    console.error('[openSession] chatMessages element NOT FOUND');
+    // Try to show error in the main area
+    const chatView = document.getElementById('chatView');
+    if (chatView) chatView.innerHTML = '<div style="padding:40px;text-align:center;color:var(--red)">UI error: chatMessages missing. Refresh the page.</div>';
+    return;
+  }
+
+  if (chatHeader) chatHeader.style.display = 'flex';
+  if (emptyState) emptyState.style.display = 'none';
+  if (chatTitle) chatTitle.textContent = sess.title || sess.slug || 'Session';
+  if (sbSession) sbSession.textContent = 'Session: ' + (sess.slug || id.substring(0, 8));
+
+  // Show loading state
+  container.innerHTML = '<div class="session-loading"><div class="spinner"></div> Loading messages…</div>';
   renderedMessages.clear();
   streamingParts.clear();
   toolBlocks.clear();
+  console.log('[openSession] loading state set, fetching messages...');
 
   try {
-    const data = await api(`/api/session/${id}/messages`);
-    const messages = data.messages || [];
-    messages.forEach(msg => renderFullMessage(msg));
-    _attachAllSpeakButtons();
-    scrollToBottom();
+    const raw = await api(`/api/session/${id}/messages`);
+    container.innerHTML = '';
+
+    // --- Diagnostic: show what the API returned ---
+    const rawKeys = Object.keys(raw);
+    const rawPreview = JSON.stringify(raw).substring(0, 500);
+    console.log('[openSession] API response keys:', rawKeys, 'preview:', rawPreview);
+
+    // --- Extract messages from any reasonable structure ---
+    let messages = null;
+
+    // Direct array at top level?
+    if (Array.isArray(raw)) messages = raw;
+    // Common wrapper: { messages: [...] }
+    if (!messages && Array.isArray(raw.messages)) messages = raw.messages;
+    // Hey-api style: { data: [...] }
+    if (!messages && Array.isArray(raw.data)) messages = raw.data;
+    // Hey-api style: { data: { messages: [...] } }
+    if (!messages && raw.data && Array.isArray(raw.data.messages)) messages = raw.data.messages;
+    // Other possibilities
+    if (!messages && Array.isArray(raw.items)) messages = raw.items;
+    if (!messages && Array.isArray(raw.results)) messages = raw.results;
+    // Deep search: look for any array property that looks like messages
+    if (!messages) {
+      for (const key of rawKeys) {
+        const val = raw[key];
+        if (Array.isArray(val) && val.length > 0 && val[0] && typeof val[0] === 'object' && (val[0].role || val[0].parts || val[0].content)) {
+          messages = val;
+          console.log('[openSession] Found messages in key:', key);
+          break;
+        }
+      }
+    }
+
+    if (messages && messages.length > 0) {
+      console.log('[openSession] rendering', messages.length, 'messages');
+      messages.forEach(msg => renderFullMessage(msg));
+      _attachAllSpeakButtons();
+      scrollToBottom();
+      console.log('[openSession] done rendering messages');
+    } else {
+      console.log('[openSession] no messages found, showing diagnostic');
+      // No messages found — show diagnostic in the chat
+      const diag = [
+        '<div style="padding:20px;color:var(--muted);font-size:.75rem;line-height:1.6">',
+        '<b>No messages found for this session.</b><br><br>',
+        '<b>API response keys:</b> ' + esc(rawKeys.join(', ') || '(none)') + '<br>',
+        '<b>Raw response:</b><br>',
+        '<pre style="background:var(--surface3);padding:10px;border-radius:4px;margin-top:4px;font-size:.65rem;max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all">' + esc(rawPreview || '(empty)') + '</pre>',
+        '</div>',
+      ].join('');
+      container.innerHTML = diag;
+    }
   } catch (e) {
+    console.error('[openSession] ERROR:', e.message, e.stack);
+    container.innerHTML = '';
     appendSystemMsg('Failed to load messages: ' + e.message, 'error');
+    safeDisplay('emptyState', '');
+    safeDisplay('chatHeader', 'none');
   }
+  console.log('[openSession] finished');
 }
 
 async function createNewSession() {
-  if (!config.sdkReady) return;
+  const btn = document.getElementById('btnNewSession');
+  if (!btn) {
+    appendSystemMsg('Cannot create session: UI not fully loaded. Refresh the page.', 'error');
+    return;
+  }
+  if (!config.sdkReady) {
+    const prevText = btn.textContent;
+    try {
+      btn.textContent = 'SDK Offline';
+      btn.style.color = 'var(--red)';
+      btn.style.borderColor = 'var(--red)';
+    } catch (styleErr) {
+      console.error('[createNewSession] SDK offline visual error:', styleErr);
+    }
+    setTimeout(() => {
+      try {
+        btn.textContent = prevText;
+        btn.style.color = '';
+        btn.style.borderColor = '';
+      } catch (styleErr2) {
+        console.error('[createNewSession] SDK offline restore error:', styleErr2);
+      }
+    }, 2000);
+    appendSystemMsg('Cannot create session: SDK/engine is not ready. Check server status.', 'error');
+    return;
+  }
+
+  // Loading state
+  try {
+    btn.classList.add('loading');
+    btn.textContent = 'Creating…';
+    btn.disabled = true;
+  } catch (uiErr) {
+    console.error('[createNewSession] Loading UI error:', uiErr);
+  }
+
   const agent = document.getElementById('agentSelect').value || null;
   try {
     const sess = await api('/api/session', 'POST', { agent });
@@ -1886,12 +2394,25 @@ async function createNewSession() {
     await openSession(sess.id);
     document.getElementById('promptInput').focus();
   } catch (e) {
+    console.error('[createNewSession] Error stack:', e.stack || e.message);
     appendSystemMsg('Failed to create session: ' + e.message, 'error');
+    // Also log stack trace to chat for visibility
+    if (e.stack) {
+      console.error(e.stack);
+    }
+  } finally {
+    try {
+      btn.classList.remove('loading');
+      btn.textContent = '+ New';
+      btn.disabled = false;
+    } catch (uiErr2) {
+      console.error('[createNewSession] Restore UI error:', uiErr2);
+    }
   }
 }
 
 async function deleteSession(id, evt) {
-  if (evt) evt.stopPropagation();
+  if (evt && evt.stopPropagation) evt.stopPropagation();
   if (!confirm('Delete this session?')) return;
   try {
     await api(`/api/session/${id}`, 'DELETE');
@@ -1899,9 +2420,11 @@ async function deleteSession(id, evt) {
     if (currentSessionId === id) {
       currentSessionId = null;
       document.getElementById('chatMessages').innerHTML = '';
-      document.getElementById('chatHeader').style.display = 'none';
-      document.getElementById('emptyState').style.display = '';
+      safeDisplay('chatHeader', 'none');
+      safeDisplay('emptyState', '');
+      document.getElementById('sbSession').textContent = 'No session';
     }
+    hideSessionDetail();
     renderSessionList();
   } catch (e) {
     alert('Failed to delete: ' + e.message);
@@ -1917,15 +2440,17 @@ async function deleteSession(id, evt) {
  * message = { id, role, parts: [Part], ... }
  */
 function renderFullMessage(msg) {
-  if (!msg || !msg.id) return;
-  if (renderedMessages.has(msg.id)) return; // already rendered
+  // Accept flexible ID fields
+  const msgId = msg.id || msg.messageId || msg.messageID || msg._id;
+  if (!msgId) return;
+  if (renderedMessages.has(msgId)) return; // already rendered
 
   const container = document.getElementById('chatMessages');
-  const role = msg.role;
+  const role = msg.role || 'assistant';
 
   const msgEl = document.createElement('div');
   msgEl.className = 'msg ' + role;
-  msgEl.dataset.msgId = msg.id;
+  msgEl.dataset.msgId = msgId;
 
   const inner = document.createElement('div');
   inner.className = 'msg-inner';
@@ -1938,9 +2463,37 @@ function renderFullMessage(msg) {
   const body = document.createElement('div');
   body.className = 'msg-body';
 
-  // Render parts
-  const parts = msg.parts || [];
-  const textParts = parts.filter(p => p.type === 'text' && p.text?.trim());
+  // Normalize message structure: support both kilocode-sdk (parts) and openai-compatible (content)
+  let parts = msg.parts || [];
+  if (parts.length === 0 && msg.content) {
+    // Convert content-based message to parts format
+    if (typeof msg.content === 'string') {
+      parts = [{ type: 'text', text: msg.content }];
+    } else if (Array.isArray(msg.content)) {
+      // OpenAI content array (e.g., [{type:'text', text:'...'}, {type:'image_url', ...}])
+      parts = msg.content.filter(c => c.type === 'text').map(c => ({ type: 'text', text: c.text || c.content || '' }));
+    }
+  }
+  // Handle messages with bare 'text' property (no parts, no content)
+  if (parts.length === 0 && typeof msg.text === 'string') {
+    parts = [{ type: 'text', text: msg.text }];
+  }
+  if (parts.length === 0 && typeof msg.message === 'string') {
+    parts = [{ type: 'text', text: msg.message }];
+  }
+  // Also convert toolCalls if present
+  if (msg.toolCalls && Array.isArray(msg.toolCalls) && msg.toolCalls.length > 0) {
+    msg.toolCalls.forEach(tc => {
+      parts.push({
+        type: 'tool',
+        tool: tc.name || tc.function?.name || 'tool',
+        toolCallId: tc.id,
+        arguments: tc.arguments || tc.function?.arguments || '',
+      });
+    });
+  }
+
+  const textParts = parts.filter(p => p.type === 'text' && (p.text || '').trim());
   const toolParts = parts.filter(p => p.type === 'tool');
   const reasoningParts = parts.filter(p => p.type === 'reasoning');
   const agentParts = parts.filter(p => p.type === 'agent');
@@ -1987,7 +2540,7 @@ function renderFullMessage(msg) {
   msgEl.appendChild(inner);
   container.appendChild(msgEl);
 
-  renderedMessages.set(msg.id, { el: msgEl, bodyEl: body });
+  renderedMessages.set(msgId, { el: msgEl, bodyEl: body });
 }
 
 /* ─── Make parts ─────────────────────────────────────────────────────────── */
@@ -2407,6 +2960,7 @@ function finalizeStreamingMessage(doneEvent) {
   setStreaming(false);
   scrollToBottom();
   loadSessions(); // refresh session list with new title
+  updateSessionMonitor(); // also update monitor summary
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -2592,6 +3146,18 @@ function esc(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+/** Safely set display style on an element (no-op if element is missing) */
+function safeDisplay(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = value;
+}
+
+/** Safely set text content on an element (no-op if element is missing) */
+function safeText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -3878,29 +4444,37 @@ const DOCS_RENDERERS = {
 let _docsBuilt = false;
 
 function openDocs() {
-  if (!_docsBuilt) {
-    // Build tabs
-    const tabsEl = document.getElementById('docsTabs');
-    DOCS_TABS.forEach((t, i) => {
-      const btn = document.createElement('button');
-      btn.className = 'docs-tab' + (i === 0 ? ' active' : '');
-      btn.dataset.tab = t.id;
-      btn.textContent = t.label;
-      btn.onclick = () => switchDocsTab(t.id);
-      tabsEl.appendChild(btn);
-    });
-    // Build panes
-    const area = document.getElementById('docsContentArea');
-    DOCS_TABS.forEach((t, i) => {
-      const pane = document.createElement('div');
-      pane.className = 'docs-pane' + (i === 0 ? ' active' : '');
-      pane.id = 'dpane-' + t.id;
-      area.appendChild(pane);
-    });
-    _docsBuilt = true;
-  }
-  // Render active tab content lazily
-  switchDocsTab(document.querySelector('.docs-tab.active')?.dataset?.tab || 'overview');
+  loadingBar.start();
+  // Defer the heavy DOM building so the loading bar renders first
+  setTimeout(() => {
+    try {
+      if (!_docsBuilt) {
+        // Build tabs
+        const tabsEl = document.getElementById('docsTabs');
+        DOCS_TABS.forEach((t, i) => {
+          const btn = document.createElement('button');
+          btn.className = 'docs-tab' + (i === 0 ? ' active' : '');
+          btn.dataset.tab = t.id;
+          btn.textContent = t.label;
+          btn.onclick = () => switchDocsTab(t.id);
+          tabsEl.appendChild(btn);
+        });
+        // Build panes
+        const area = document.getElementById('docsContentArea');
+        DOCS_TABS.forEach((t, i) => {
+          const pane = document.createElement('div');
+          pane.className = 'docs-pane' + (i === 0 ? ' active' : '');
+          pane.id = 'dpane-' + t.id;
+          area.appendChild(pane);
+        });
+        _docsBuilt = true;
+      }
+      // Render active tab content lazily
+      switchDocsTab(document.querySelector('.docs-tab.active')?.dataset?.tab || 'overview');
+    } finally {
+      loadingBar.done();
+    }
+  }, 30);
   openModal('docsModal');
 }
 
@@ -3909,8 +4483,16 @@ function switchDocsTab(id) {
   document.querySelectorAll('.docs-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
   document.querySelectorAll('.docs-pane').forEach(p => p.classList.toggle('active', p.id === 'dpane-' + id));
   if (!_docsRendered.has(id)) {
-    const pane = document.getElementById('dpane-' + id);
-    if (pane && DOCS_RENDERERS[id]) { pane.innerHTML = DOCS_RENDERERS[id](); _docsRendered.add(id); }
+    loadingBar.start();
+    // Defer heavy rendering so the loading bar becomes visible first
+    setTimeout(() => {
+      try {
+        const pane = document.getElementById('dpane-' + id);
+        if (pane && DOCS_RENDERERS[id]) { pane.innerHTML = DOCS_RENDERERS[id](); _docsRendered.add(id); }
+      } finally {
+        loadingBar.done();
+      }
+    }, 20);
   }
 }
 
@@ -3926,57 +4508,62 @@ let _settingsShowKeys = false;
 const _settingsProviders = ['deepseek','groq','openai','anthropic','google','mistral','openrouter','xai','together','cohere'];
 
 async function openSettings() {
-  await loadConfig();
+  loadingBar.start();
+  try {
+    await loadConfig();
 
-  // ── Status card ──────────────────────────────────────────────────────────
-  const status = document.getElementById('settingsStatus');
-  const rtc = config.runtimeConfig || {};
-  const currentModel = config.model || rtc.model || '—';
-  const currentAgent = config.defaultAgent || rtc.agent || '—';
-  status.innerHTML = [
-    `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px">`,
-      `<span><b>Engine:</b> ${esc(config.engineName||'—')}</span>`,
-      `<span class="${config.sdkReady?'cred-ok':''}" style="color:${config.sdkReady?'var(--green)':'var(--red)'}">${config.sdkReady ? '● Online' : '○ Offline'}</span>`,
-    `</div>`,
-    `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:4px">`,
-      `<span>Model: <b>${esc(currentModel)}</b></span>`,
-      `<span>Agent: <b>${esc(currentAgent)}</b></span>`,
-    `</div>`,
-    `<div style="margin-top:4px;color:var(--muted);font-size:.7rem">`,
-      `Providers: ${config.providerCount||0} · Agents: ${config.agentCount||0} · `,
-      `Server: ${esc(config.serverUrl||'—')}`,
-    `</div>`,
-  ].join('');
+    // ── Status card ──────────────────────────────────────────────────────────
+    const status = document.getElementById('settingsStatus');
+    const rtc = config.runtimeConfig || {};
+    const currentModel = config.model || rtc.model || '—';
+    const currentAgent = config.defaultAgent || rtc.agent || '—';
+    status.innerHTML = [
+      `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px">`,
+        `<span><b>Engine:</b> ${esc(config.engineName||'—')}</span>`,
+        `<span class="${config.sdkReady?'cred-ok':''}" style="color:${config.sdkReady?'var(--green)':'var(--red)'}">${config.sdkReady ? '● Online' : '○ Offline'}</span>`,
+      `</div>`,
+      `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:4px">`,
+        `<span>Model: <b>${esc(currentModel)}</b></span>`,
+        `<span>Agent: <b>${esc(currentAgent)}</b></span>`,
+      `</div>`,
+      `<div style="margin-top:4px;color:var(--muted);font-size:.7rem">`,
+        `Providers: ${config.providerCount||0} · Agents: ${config.agentCount||0} · `,
+        `Server: ${esc(config.serverUrl||'—')}`,
+      `</div>`,
+    ].join('');
 
-  // ── Workspace ────────────────────────────────────────────────────────────
-  document.getElementById('wsInput').value = config.workspace || '';
+    // ── Workspace ────────────────────────────────────────────────────────────
+    document.getElementById('wsInput').value = config.workspace || '';
 
-  // ── Agent + Model selects ────────────────────────────────────────────────
-  document.getElementById('agentInput').value = rtc.agent || '';
-  const providers = config.providers || [];
+    // ── Agent + Model selects ────────────────────────────────────────────────
+    document.getElementById('agentInput').value = rtc.agent || '';
+    const providers = config.providers || [];
 
-  // Detect which provider owns the current model
-  const owner = providers.find(p =>
-    p.models?.some(m => currentModel === m.id || currentModel.endsWith('/' + m.id))
-  );
-  const provId = owner?.id || '';
-  document.getElementById('modalProviderFilter').value = provId;
-  filterModels('modelInput', provId);
-  document.getElementById('modelInput').value = currentModel;
+    // Detect which provider owns the current model
+    const owner = providers.find(p =>
+      p.models?.some(m => currentModel === m.id || currentModel.endsWith('/' + m.id))
+    );
+    const provId = owner?.id || '';
+    document.getElementById('modalProviderFilter').value = provId;
+    filterModels('modelInput', provId);
+    document.getElementById('modelInput').value = currentModel;
 
-  // ── Provider API keys ────────────────────────────────────────────────────
-  _renderProviderKeys(providers);
+    // ── Provider API keys ────────────────────────────────────────────────────
+    _renderProviderKeys(providers);
 
-  // ── Autocomplete toggle ──────────────────────────────────────────────────
-  const acOn = document.getElementById('acEnabled');
-  acOn.checked = localStorage.getItem('acEnabled') !== 'false'; // default on
-  _updateAcStatus();
+    // ── Autocomplete toggle ──────────────────────────────────────────────────
+    const acOn = document.getElementById('acEnabled');
+    acOn.checked = localStorage.getItem('acEnabled') !== 'false'; // default on
+    _updateAcStatus();
 
-  // ── Voice auto-submit ────────────────────────────────────────────────────
-  const vas = document.getElementById('voiceAutoSubmit');
-  if (vas) vas.checked = _getVoiceAutoSubmit();
+    // ── Voice auto-submit ────────────────────────────────────────────────────
+    const vas = document.getElementById('voiceAutoSubmit');
+    if (vas) vas.checked = _getVoiceAutoSubmit();
 
-  openModal('settingsModal');
+    openModal('settingsModal');
+  } finally {
+    loadingBar.done();
+  }
 }
 
 function _renderProviderKeys(providers) {
@@ -4073,6 +4660,7 @@ document.getElementById('acEnabled').addEventListener('change', () => {
 async function saveSettings() {
   const fb = document.getElementById('settingsFeedback');
   fb.innerHTML = '<span style="color:var(--yellow)">Saving…</span>';
+  loadingBar.start();
 
   // Persist voice auto-submit preference
   const vas = document.getElementById('voiceAutoSubmit');
@@ -4106,6 +4694,8 @@ async function saveSettings() {
     }
   } catch (e) {
     fb.innerHTML = `<span style="color:var(--red)">✗ ${esc(e.message)}</span>`;
+  } finally {
+    loadingBar.done();
   }
 }
 
@@ -4168,18 +4758,23 @@ async function forkSession() {
    API HELPER
 ════════════════════════════════════════════════════════════════════════════ */
 
-async function api(url, method = 'GET', body = null) {
+async function api(url, method = 'GET', body = null, { noLoadingBar } = {}) {
   const opts = {
     method,
     headers: { 'Content-Type': 'application/json' },
   };
   if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(url, opts);
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || 'HTTP ' + res.status);
+  if (!noLoadingBar) loadingBar.start();
+  try {
+    const res = await fetch(url, opts);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(err.error || 'HTTP ' + res.status);
+    }
+    return res.json();
+  } finally {
+    if (!noLoadingBar) loadingBar.done();
   }
-  return res.json();
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -4481,8 +5076,8 @@ async function tmDeleteOne(id) {
     if (currentSessionId === id) {
       currentSessionId = null;
       document.getElementById('chatMessages').innerHTML = '';
-      document.getElementById('chatHeader').style.display = 'none';
-      document.getElementById('emptyState').style.display = '';
+      safeDisplay('chatHeader', 'none');
+      safeDisplay('emptyState', '');
     }
     tmRefresh();
     loadSessions();
@@ -4515,8 +5110,8 @@ async function tmDeleteAll() {
     _tmSelected.clear();
     currentSessionId = null;
     document.getElementById('chatMessages').innerHTML = '';
-    document.getElementById('chatHeader').style.display = 'none';
-    document.getElementById('emptyState').style.display = '';
+    safeDisplay('chatHeader', 'none');
+    safeDisplay('emptyState', '');
     tmRefresh();
     loadSessions();
   } catch (e) {
@@ -4548,8 +5143,8 @@ async function tmBatchDelete() {
     if (wasCurrentDeleted) {
       currentSessionId = null;
       document.getElementById('chatMessages').innerHTML = '';
-      document.getElementById('chatHeader').style.display = 'none';
-      document.getElementById('emptyState').style.display = '';
+      safeDisplay('chatHeader', 'none');
+      safeDisplay('emptyState', '');
     }
     tmUpdateBatchBar();
     tmRefresh();
