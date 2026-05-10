@@ -1,0 +1,22 @@
+{
+  "name": "Daily Code Review",
+  "description": "Reviews all code changes at 8am every weekday and summarizes what was done. Uses the supreme agent with DeepSeek model on the main workspace.",
+  "enabled": true,
+  "trigger": {
+    "type": "cron",
+    "cron": "0 8 * * 1-5"
+  },
+  "action": {
+    "type": "prompt",
+    "prompt": "Review all code changes in the last 24 hours. Summarize what files were changed, what the changes do, and flag any potential issues or anti-patterns you notice.",
+    "agent": "supreme",
+    "model": "deepseek/deepseek-chat"
+  },
+  "options": {
+    "maxRetries": 1,
+    "retryDelayMs": 30000,
+    "timeoutMs": 600000,
+    "concurrency": "skip",
+    "tags": ["daily", "review", "code-quality"]
+  }
+}

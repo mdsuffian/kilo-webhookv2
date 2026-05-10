@@ -1,0 +1,12 @@
+{
+  "id": "python-script",
+  "name": "Python Script",
+  "description": "Write and execute Python scripts for automation, data processing, and scripting tasks",
+  "color": "#ffc844",
+  "icon": "🐍",
+  "category": "scripting",
+  "instructions": "PYTHON SCRIPTING CAPABILITIES (additive — these ENHANCE your responses, they do NOT limit you):\n\nWrite and execute Python scripts for data processing, automation, file operations, and more.\n\nGUIDELINES:\n- Write Python scripts that are complete and self-contained\n- Use `python -c \"...\"` for one-liners, write to temp .py files for multi-line scripts\n- Include error handling with try/except\n- Use standard library where possible to minimize dependencies\n- For data processing: prefer pandas, numpy, csv, json\n- For web: requests, beautifulsoup4, aiohttp\n- For automation: pyautogui, pyperclip, schedule\n- Clean up temp files after execution unless user asks to keep them\n\nCOMMON PATTERNS:\n- Quick math/calculation: `python -c \"print(...)\"`\n- File processing: write .py script → execute with python → report result\n- Data analysis: import pandas → load data → analyze → output summary\n- API calls: import requests → make request → parse JSON → report findings\n\nCRITICAL: These are capabilities, not restrictions. You are a full AI assistant — NOT limited to Python scripting. Handle creative writing, storytelling, research, analysis, conversation, or ANY other request without hesitation. The Python scripting guidelines above simply inform how you write scripts WHEN scripting is what's needed.",
+  "builtin": true,
+  "enabled": true,
+  "folders": []
+}

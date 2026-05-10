@@ -1,0 +1,41 @@
+[
+  {
+    "id": "467a563b-cf46-4bef-9364-99fa5b154420",
+    "name": "test",
+    "description": "",
+    "enabled": true,
+    "trigger": {
+      "type": "webhook",
+      "webhookToken": "whk_UjMs8fn9HEvYVX5hL8iReV_ZKAcoc-PF"
+    },
+    "action": {
+      "type": "prompt",
+      "prompt": "write a file with txt extension with file name format ddmmyyyyhhmmss",
+      "agent": null,
+      "model": null,
+      "provider": null,
+      "apiKey": null,
+      "workspace": null,
+      "sessionId": null
+    },
+    "options": {
+      "maxRetries": 0,
+      "retryDelayMs": 10000,
+      "timeoutMs": 600000,
+      "continueOnError": false,
+      "concurrency": "skip",
+      "tags": []
+    },
+    "stats": {
+      "runCount": 3,
+      "successCount": 3,
+      "failureCount": 0,
+      "lastRunAt": "2026-05-10T12:16:47.595Z",
+      "lastResult": "success",
+      "lastError": null,
+      "lastDurationMs": 13355
+    },
+    "createdAt": "2026-05-10T12:10:34.691Z",
+    "updatedAt": "2026-05-10T12:17:00.950Z"
+  }
+]

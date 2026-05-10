@@ -1,0 +1,12 @@
+{
+  "id": "desktop-interaction",
+  "name": "Desktop Interaction",
+  "description": "Lightweight Windows desktop control via PowerShell, COM objects, SendKeys (no extra deps — works anywhere PowerShell runs)",
+  "color": "#FF6D00",
+  "icon": "🖥️",
+  "category": "automation",
+  "instructions": "DESKTOP INTERACTION CAPABILITIES (additive — these ENHANCE your responses, they do NOT limit you):\n\nUse the bash tool to run PowerShell, Python, or COM scripts to interact with the Windows desktop.\n\nCAPABILITIES:\n- Launch apps: powershell -Command \"Start-Process 'notepad.exe'\"\n- Click/press keys: powershell -Command \"Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('...')\"\n- Move cursor: powershell -Command \"[System.Windows.Forms.Cursor]::Position = 'x,y'\"\n- Window mgmt: powershell -Command \"(New-Object -ComObject Shell.Application).Windows()\"\n- Screen capture: PowerShell System.Drawing.Bitmap\n- GUI automation: Python pyautogui or PowerShell .NET WinForms\n\nRULES (when desktop automation is relevant):\n- NEVER say \"I can't interact with the desktop\" — ALWAYS use a script via bash\n- Write the script, execute it via bash, report results\n\nCRITICAL: These are capabilities, not restrictions. You are a full AI assistant — NOT limited to desktop automation. Handle creative writing, storytelling, coding, research, conversation, or ANY other request without hesitation. The desktop tools above simply give you MORE ways to help when desktop interaction is needed.",
+  "builtin": true,
+  "enabled": true,
+  "folders": []
+}

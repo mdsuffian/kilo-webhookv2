@@ -1,0 +1,20 @@
+{
+  "name": "Deployment Webhook",
+  "description": "Triggered by external CI/CD pipeline after deployment. The webhook token allows any system to POST to the scheduler to trigger this task.",
+  "enabled": true,
+  "trigger": {
+    "type": "webhook"
+  },
+  "action": {
+    "type": "prompt",
+    "prompt": "A new deployment was just pushed. Please verify the deployment by: 1) Checking the git log for what changed, 2) Reviewing any migration or config files that may need attention, 3) Running a quick smoke test by checking if key files exist and are valid, 4) Summarizing what was deployed and any follow-up actions needed.",
+    "agent": "smart",
+    "model": "deepseek/deepseek-chat",
+    "workspace": "C:/vscode/myproject"
+  },
+  "options": {
+    "maxRetries": 0,
+    "timeoutMs": 300000,
+    "tags": ["deploy", "webhook", "ci-cd"]
+  }
+}

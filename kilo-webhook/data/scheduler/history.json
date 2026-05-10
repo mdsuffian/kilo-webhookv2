@@ -1,0 +1,65 @@
+[
+  {
+    "id": "db6c5c6a-f87b-48b0-8ba3-082cf53f5382",
+    "taskId": "467a563b-cf46-4bef-9364-99fa5b154420",
+    "taskName": "test",
+    "triggerType": "manual",
+    "startedAt": "2026-05-10T12:16:47.595Z",
+    "completedAt": "2026-05-10T12:17:00.957Z",
+    "durationMs": 13355,
+    "result": "success",
+    "response": "Created `10052026201650.txt`.",
+    "error": null,
+    "tokens": {
+      "input": 478,
+      "output": 326,
+      "reasoning": 0
+    },
+    "cost": 0.0024376239999999998,
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "sessionId": "ses_1ee2e6e03ffeJI8XybrQ6lh8pG"
+  },
+  {
+    "id": "43b677a4-1d0a-419a-9532-bbcea2388086",
+    "taskId": "467a563b-cf46-4bef-9364-99fa5b154420",
+    "taskName": "test",
+    "triggerType": "webhook",
+    "startedAt": "2026-05-10T12:13:54.968Z",
+    "completedAt": "2026-05-10T12:14:09.755Z",
+    "durationMs": 14785,
+    "result": "success",
+    "response": "File `10052026201358.txt` created.",
+    "error": null,
+    "tokens": {
+      "input": 510,
+      "output": 362,
+      "reasoning": 0
+    },
+    "cost": 0.0024521839999999996,
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "sessionId": "ses_1ee311055ffeP0Cv1YTQYelDtP"
+  },
+  {
+    "id": "a0b620c2-5077-4b91-9ca5-a953a8746c40",
+    "taskId": "467a563b-cf46-4bef-9364-99fa5b154420",
+    "taskName": "test",
+    "triggerType": "manual",
+    "startedAt": "2026-05-10T12:10:52.588Z",
+    "completedAt": "2026-05-10T12:11:02.499Z",
+    "durationMs": 9908,
+    "result": "success",
+    "response": "Created `10052026201056.txt` in the current directory.",
+    "error": null,
+    "tokens": {
+      "input": 550,
+      "output": 218,
+      "reasoning": 0
+    },
+    "cost": 0.0016504879999999999,
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "sessionId": "ses_1ee33d8c2ffe4YyU5FihdN2WQ9"
+  }
+]

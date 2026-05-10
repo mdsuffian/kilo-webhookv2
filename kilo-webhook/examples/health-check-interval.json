@@ -1,0 +1,20 @@
+{
+  "name": "Hourly System Health Check",
+  "description": "Runs a health check every hour: checks disk space, git status, and key file integrity in the workspace.",
+  "enabled": true,
+  "trigger": {
+    "type": "interval",
+    "intervalMs": 3600000
+  },
+  "action": {
+    "type": "prompt",
+    "prompt": "Run a quick system health check: 1) Check disk space on the current drive, 2) Check git status for any uncommitted changes, 3) Verify the project structure is intact (package.json, README, etc.), 4) Report any concerns. Keep the response brief.",
+    "agent": "smart",
+    "model": "groq/llama-3.3-70b-versatile"
+  },
+  "options": {
+    "maxRetries": 1,
+    "timeoutMs": 120000,
+    "tags": ["health", "monitoring"]
+  }
+}

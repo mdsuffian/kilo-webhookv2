@@ -1,0 +1,20 @@
+{
+  "name": "One-Time DB Migration Review",
+  "description": "A one-time task that runs at a specific datetime to review and verify a database migration before it goes live.",
+  "enabled": true,
+  "trigger": {
+    "type": "at",
+    "at": "2026-05-11T14:00:00.000Z"
+  },
+  "action": {
+    "type": "prompt",
+    "prompt": "Review all migration files in the project. Check for: 1) Backward compatibility, 2) Potential data loss, 3) Indexing strategy, 4) Rollback scripts. Provide a go/no-go recommendation with confidence level.",
+    "agent": "supreme",
+    "model": "deepseek/deepseek-reasoner"
+  },
+  "options": {
+    "maxRetries": 0,
+    "timeoutMs": 300000,
+    "tags": ["one-time", "migration", "database"]
+  }
+}
